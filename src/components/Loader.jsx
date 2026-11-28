@@ -14,7 +14,7 @@ const [vx, vy, vw, vh] = viewBox.split(/\s+/).map(Number)
 // Times below are seconds after the loader starts; measured from the recording at 30fps.
 const BAND = 0.3 // half-width of the highlight, as a fraction of the diagonal
 
-export default function Loader({ ready, onFadeStart }) {
+export default function Loader({ ready, onDone }) {
   const root = useRef(null)
   const base = useRef(null)
   const shine = useRef(null)
@@ -55,12 +55,16 @@ export default function Loader({ ready, onFadeStart }) {
     () => {
       if (!ready) return
       loop.current?.kill()
+      // Target loader leaves in ~0.13s; the page then sits empty and dark before the intro.
       gsap
-        .timeline({ onComplete: () => setGone(true) })
-        .to([base.current, shine.current], { opacity: 0, strokeOpacity: 0, duration: 0.3, ease: 'power1.out' })
-        // the screen fades and, at the same moment, the intro starts underneath it
-        .call(() => onFadeStart?.(), null, 0.5)
-        .to(root.current, { autoAlpha: 0, duration: 0.5, ease: 'power1.out' }, 0.5)
+        .timeline({
+          onComplete: () => {
+            setGone(true)
+            onDone?.() // completely gone: the intro may start
+          },
+        })
+        .to([base.current, shine.current], { opacity: 0, strokeOpacity: 0, duration: 0.2, ease: 'power1.out' })
+        .to(root.current, { autoAlpha: 0, duration: 0.25, ease: 'power1.out' }, 0.15)
     },
     { dependencies: [ready] },
   )
