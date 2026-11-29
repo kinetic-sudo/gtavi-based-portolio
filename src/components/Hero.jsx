@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { hero, LINKS } from '../content'
 import { SHARDS, heroUrl, useIsMobile } from '../lib/heroAssets'
 
-gsap.registerPlugin(useGSAP)
+gsap.registerPlugin(useGSAP, ScrollTrigger)
 
 // Intro: the ten collage tiles slide in from their own sides, one after another, while the whole collage
 // pulls back; the logo fades in on top 0.4s in and the wordmark is wiped in line by line; the page UI
@@ -21,7 +22,7 @@ export default function Hero({ play }) {
   const set = useIsMobile() ? 'mobile' : 'desktop'
 
   useGSAP(
-    () => {
+    (_, contextSafe) => {
       if (!play) return
       const html = document.documentElement
       // Visitors with the OS "Reduce motion" setting get the final picture straight away.
@@ -34,11 +35,52 @@ export default function Hero({ play }) {
         if (osReduce) console.warn('[hero] OS "Reduce motion" is ON: production builds skip the intro.')
       }
 
+      // Scroll: the hero stays pinned while it shrinks and fades out, and the Hire Me button flies into the
+      // navbar pill (the element marked data-hire-target), which is shown once html has the class "hire-in".
+      const initScroll = contextSafe(() => {
+        const hire = root.current.querySelector('.hero__button')
+        const target = document.querySelector('[data-hire-target]')
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: root.current,
+            start: 'top top',
+            end: '+=90%',
+            pin: true,
+            scrub: 0.6,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => html.classList.toggle('hire-in', self.progress > 0.88),
+          },
+        })
+        // the collage shrinks and fades away
+        tl.to('.hero__canvas', { scale: 0.8, autoAlpha: 0, transformOrigin: '50% 45%', duration: 1, ease: 'power1.in' }, 0)
+        // the rest of the UI fades first
+        tl.to('.hero__tagline, .hero__tags, .hero__disclaimer', { autoAlpha: 0, duration: 0.35 }, 0)
+        if (hire && target) {
+          const box = () => [hire.getBoundingClientRect(), target.getBoundingClientRect()]
+          tl.to(
+            hire,
+            {
+              x: () => { const [b, t] = box(); return t.left + t.width / 2 - (b.left + b.width / 2) },
+              y: () => { const [b, t] = box(); return t.top + t.height / 2 - (b.top + b.height / 2) },
+              scale: () => { const [b, t] = box(); return t.height / b.height },
+              duration: 0.85,
+              ease: 'power2.inOut',
+            },
+            0.05,
+          )
+          tl.to(hire, { autoAlpha: 0, duration: 0.08 }, 0.92) // hands over to the navbar pill
+        } else {
+          tl.to(hire, { autoAlpha: 0, duration: 0.35 }, 0)
+        }
+      })
+
       const layers = root.current.querySelectorAll('.hero__layer')
       const showFinal = () => {
         gsap.set('.hero__tiles', { scale: 1 })
         gsap.set('.hero__shard, .hero__vi, .hero__gta', { autoAlpha: 1, clipPath: 'none', scale: 1, filter: 'none', xPercent: 0, yPercent: 0 })
         layers.forEach((el) => (el.style.willChange = 'auto')) // release GPU layers
+        if (!reduce) initScroll() // scroll effect starts once the intro has finished
       }
       if (reduce) {
         html.classList.add('ui-in')
