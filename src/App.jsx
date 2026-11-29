@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
+import MeetDeveloper from './components/MeetDeveloper'
+import Services from './components/Services'
 import Loader from './components/Loader'
 import { heroUrls, useIsMobile, useAssetsReady } from './lib/heroAssets'
 
@@ -22,6 +24,8 @@ export default function App() {
       <Navbar />
       <main>
         <Hero play={play} />
+        <MeetDeveloper />
+        <Services />
       </main>
       <Loader ready={ready} onDone={() => setPlay(true)} />
     </>
