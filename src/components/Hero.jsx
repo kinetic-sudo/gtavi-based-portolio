@@ -11,9 +11,11 @@ gsap.registerPlugin(useGSAP)
 //   - the tiles fade in ONE BY ONE (tank-top man first, the right column last), dim, each
 //     already at the same big scale. All tiles share ONE zoom about the collage centre
 //     (about 1.7x -> 1.0x, ease-out, 0.75s) with no per-tile rotation or sliding;
-//   - the VI mark + its dark backing fade in once the tiles are nearly down;
-//   - the wordmark appears line by line (grand, theft, developer);
-//   - the page UI fades in last.
+//   - the VI mark + its dark backing snap in right after the tiles settle (+0.67, 0.16s: the empty
+//     centre of the collage is filled almost at once, as in the target);
+//   - the wordmark follows straight away, one line at a time, each ~0.17s: grand +0.85, theft +1.03,
+//     developer +1.19 (measured from the white-pixel count per line in the target);
+//   - the page UI fades in last, +1.33.
 // Times below are seconds from the first tile (target 2.70s). Not yet diffed against the live site.
 const TILE_START = [0.1, 0.07, 0.2, 0.3, 0.22, 0.15, 0.17, 0.03, 0.33, 0.2] // shard-01 .. shard-10
 const GAP = 0.4 // dark empty beat after the loader is gone (target: ~0.5s)
@@ -63,18 +65,19 @@ export default function Hero({ play }) {
         tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power1.out' }, TILE_START[i]),
       )
 
-      // 3. VI mark with its dark backing (the black stair-step shape is part of the artwork)
-      tl.fromTo('.hero__vi', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, ease: 'power1.out' }, 0.42)
+      // 3. VI mark with its dark backing. Before this the collage has an empty hole in the centre (the
+      //    black stair-step shape you see while the tiles come in); the VI fills it.
+      tl.fromTo('.hero__vi', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16, ease: 'power1.out' }, 0.67)
 
       // 4. Wordmark, line by line. Line breaks measured from the artwork: 51.4% / 60.6% / 72.3%
-      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.72)
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.12, ease: 'none' }, 0.72) // grand
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.12, ease: 'none' }, 0.86) // theft
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, 1.0) // developer
+      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.85)
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.18, ease: 'none' }, 0.85) // grand
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.16, ease: 'none' }, 1.03) // theft
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.18, ease: 'none' }, 1.19) // developer
 
       // 5. Navbar + bottom row fade up last
-      tl.call(() => html.classList.add('ui-in'), null, 1.2)
-      tl.fromTo('.hero__ui', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power1.out' }, 1.2)
+      tl.call(() => html.classList.add('ui-in'), null, 1.33)
+      tl.fromTo('.hero__ui', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power1.out' }, 1.33)
     },
     { scope: root, dependencies: [set, play] },
   )
