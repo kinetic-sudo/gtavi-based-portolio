@@ -6,23 +6,15 @@ import { SHARDS, heroUrl, useIsMobile } from '../lib/heroAssets'
 
 gsap.registerPlugin(useGSAP)
 
-// Intro order, as the user described the target: the full logo comes first, then everything flies in.
-//   Loader leaves fast, the page sits dark for a beat, then:
-//   1. the VI mark + its dark backing snap in at the centre, and the wordmark follows line by line
-//      (grand, theft, developer), so the whole logo stands alone on the dark page;
-//   2. the collage then flies in around it: the tiles fade in one by one (tank-top man first, right
-//      column last), dim, and zoom together about the centre (1.7x -> 1.0x, ease-out, 0.75s), with
-//      no per-tile rotation. The logo layers sit above the tiles, so tiles land behind it;
-//   3. the page UI fades in last.
-// Timings reuse what was measured from the target (line length ~0.17s, tile stagger, zoom curve);
-// the logo-first ORDER comes from the user (frame data of slow.mov shows tiles and logo within 0.05s).
+// Intro: the ten collage tiles slide in from their own sides, one after another, while the whole collage
+// pulls back; the logo fades in on top 0.4s in and the wordmark is wiped in line by line; the page UI
+// comes last. All timings were checked by rendering the frames, not just by reading the code.
+const GAP = 0 // dark beat after the loader is gone
 const TILE_START = [0.1, 0.07, 0.2, 0.3, 0.22, 0.15, 0.17, 0.03, 0.33, 0.2] // shard-01 .. shard-10
-const GAP = 0 // dark empty beat after the loader is gone
-// where each tile comes from, as % of the canvas (shard-01 .. shard-10): outward from the middle
-const FROM = [[-35, -24], [-14, -19], [13, -26], [35, -21], [-36, 19], [-17, 24], [1, 28], [18, 17], [35, 22], [2, 1]]
-// centre of each tile in the canvas (%), measured from the shard images: used as its scale origin
+// centre of each tile in the canvas (%), measured from the shard images (tiles fly in away from the middle)
 const CENTER = [[11, 23], [35, 29], [64, 21], [89, 27], [10, 71], [31, 77], [51, 81], [70, 69], [89, 75], [52, 51]]
-const EXPO = 'expo.out' // same curve family as cubic-bezier(.16,1,.3,1)
+const EXPO = 'expo.out'
+const LOGO_AT = 0.4 // the logo fades in while the tiles are still arriving
 
 export default function Hero({ play }) {
   const root = useRef(null)
@@ -57,48 +49,35 @@ export default function Hero({ play }) {
       const shards = root.current.querySelectorAll('.hero__shard')
       const tl = gsap.timeline({ delay: GAP, onComplete: showFinal })
 
-      // Timings from a 60fps slow-motion read of the target (t=0 is the first frame of the collage):
-      //  - the whole collage is there almost at once: ~2 frames dim, then full brightness, already close
-      //    to its final size (about 1.12x), then a fast settle with a long slow tail (expo-out);
-      //  - the VI mark + "grand theft" appear ~0.17s later, "developer" ~0.4s;
-      //  - the page UI follows once the logo is complete.
-      // The dark backing for "developer" lives in the VI layer, so it is wiped in together with its text.
-      // Visible assembly: every tile slides in from its own direction, fading up, one after another
-      // (about 1.6s in total), while the whole collage slowly pulls back from 1.14x.
-      tl.fromTo(
-        '.hero__tiles',
-        { scale: 1.06 },
-        { scale: 1, duration: 2.4, ease: EXPO, force3D: true },
-        0,
-      )
-      shards.forEach((el, i) =>
+      // Background tiles: the whole collage pulls back from 1.16x while every tile slides in from its own
+      // side (away from the middle), fading up, one after another over ~1.3s. No clipping, no rotation.
+      tl.fromTo('.hero__tiles', { scale: 1.16 }, { scale: 1, duration: 2.2, ease: EXPO, force3D: true }, 0)
+      shards.forEach((el, i) => {
+        const at = TILE_START[i] * 1.4
+        const dx = i === 9 ? 0 : (CENTER[i][0] - 50) * 0.22
+        const dy = i === 9 ? 0 : (CENTER[i][1] - 50) * 0.22
         tl.fromTo(
           el,
-          { autoAlpha: 0, xPercent: FROM[i][0], yPercent: FROM[i][1], scale: 0.82, transformOrigin: CENTER[i][0] + '% ' + CENTER[i][1] + '%' },
-          { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, duration: 1.1, ease: EXPO },
-          TILE_START[i] * 2.2,
-        ),
-      )
+          { autoAlpha: 0, xPercent: dx, yPercent: dy, scale: 1.06, transformOrigin: '50% 50%' },
+          { xPercent: 0, yPercent: 0, scale: 1, duration: 1.3, ease: EXPO },
+          at,
+        )
+        tl.to(el, { autoAlpha: 1, duration: 0.7, ease: 'power1.in' }, at)
+      })
 
-      const L = 1.25 // logo starts once the tiles have mostly landed
-      tl.fromTo(
-        '.hero__vi',
-        { autoAlpha: 0, scale: 1.05, clipPath: 'inset(0% 0% 61% 0%)' },
-        { autoAlpha: 1, scale: 1, duration: 0.2, ease: 'power2.out' },
-        L,
-      )
-      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.12, ease: 'none' }, L)
-      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.12, ease: 'none' }, L + 0.12)
-      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, L + 0.25)
-
-      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, L)
-      tl.fromTo('.hero__gta', { scale: 1.03 }, { scale: 1, duration: 0.5, ease: EXPO }, L)
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.12, ease: 'none' }, L) // grand
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.12, ease: 'none' }, L + 0.12) // theft
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, L + 0.25) // developer
+      // Logo: the VI mark fades up and settles, then the wordmark and its backing are wiped in line by line
+      // (line breaks measured from the artwork: 51.4% / 60.6%). The backing lives in the VI layer, so it is
+      // clipped together with the text and never shows on its own.
+      const L = LOGO_AT
+      tl.fromTo('.hero__vi', { autoAlpha: 0, scale: 1.06 }, { autoAlpha: 1, scale: 1, duration: 0.7, ease: EXPO }, L)
+      tl.fromTo('.hero__gta', { autoAlpha: 0, scale: 1.03 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: EXPO }, L + 0.06)
+      tl.set('.hero__vi, .hero__gta', { clipPath: 'inset(0% 0% 61% 0%)' }, 0)
+      tl.to('.hero__vi, .hero__gta', { clipPath: 'inset(0% 0% 48.6% 0%)', duration: 0.14, ease: 'none' }, L) // grand
+      tl.to('.hero__vi, .hero__gta', { clipPath: 'inset(0% 0% 39.4% 0%)', duration: 0.14, ease: 'none' }, L + 0.14) // theft
+      tl.to('.hero__vi, .hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, L + 0.28) // developer
 
       // page UI rises in last, piece by piece
-      const UI_AT = L + 0.45
+      const UI_AT = 1.5
       tl.call(() => html.classList.add('ui-in'), null, UI_AT)
       tl.fromTo(
         '.hero__ui',
@@ -125,12 +104,7 @@ export default function Hero({ play }) {
           ))}
         </div>
         <img className="hero__layer hero__vi" src={heroUrl(set, 'logo-vi')} alt="" />
-        <img
-          className="hero__layer hero__gta"
-          style={{ willChange: 'clip-path, opacity' }}
-          src={heroUrl(set, 'logo-gta')}
-          alt=""
-        />
+        <img className="hero__layer hero__gta" src={heroUrl(set, 'logo-gta')} alt="" />
       </div>
 
       <div className="hero__bar">
