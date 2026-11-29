@@ -6,7 +6,7 @@ import { services, LINKS } from '../content'
 import media from '/assets/hosted-media.json'
 import { siteUrl } from '../lib/siteAssets'
 import { useIsMobile } from '../lib/heroAssets'
-import '../sections.css'
+import '../../src/section.css'
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
 

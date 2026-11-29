@@ -35,8 +35,9 @@ export const hero = {
 }
 
 export const meet = {
-  scene: { eyebrow: 'Watch', title: 'Meet the Developer', play: 'Play' },
+  scene: { eyebrow: 'Watch', title: 'Meet the Developer' },
   featured: { eyebrow: 'Watch', title: 'Ride Along', button: 'Play' },
+  // in the order of their art: card-1, card-2, card-3
   projects: [
     { eyebrow: 'AI', title: 'AI Book Assistant' },
     { eyebrow: '3D Web', title: '3D Basketball Website' },
@@ -45,20 +46,21 @@ export const meet = {
 }
 
 export const services = {
-  cards: [
-    {
-      title: 'Code Rescue',
-      text: 'For existing teams: slow pages, flaky deploys or a codebase nobody wants to touch. I find the problems, fix them and leave it documented.',
-      button: "See What's Included",
-    },
-    {
-      eyebrow: 'For new products',
-      title: ['Full-Stack', 'Builds'],
-      text: 'Product, API and database, designed and shipped end to end, from the first sketch to production. Typically six to ten weeks.',
-      button: 'Start a Project',
-    },
-  ],
+  // card 1: the big card (neon-sign art)
+  rescue: {
+    title: 'Code Rescue',
+    text: 'For existing teams: slow pages, flaky deploys or a codebase nobody wants to touch. I find the problems, fix them and leave it documented.',
+    button: "See What's Included",
+  },
+  // card 2: the wide card (rooftop art)
+  builds: {
+    eyebrow: 'For new products',
+    title: ['Full-Stack', 'Builds'],
+    text: 'Product, API and database, designed and shipped end to end, from the first sketch to production. Typically six to ten weeks.',
+    button: 'Start a Project',
+  },
 }
+
 
 export const miami = {
   title: 'Miami, USA.',
@@ -92,6 +94,7 @@ export const blog = {
   ],
 }
 
+
 export const footer = {
   pill: { title: 'Build Your Own', text: "Want a portfolio like this? Here's how it was built, step by step." },
   socials: [
@@ -109,3 +112,5 @@ export const footer = {
   copyright: '© 2026 Grand Theft Developer.',
   disclaimer: DISCLAIMER,
 }
+
+// ---- paste at the end of src/content.js (copy comes from CONTENT.md) ----
