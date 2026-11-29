@@ -20,7 +20,8 @@ export default function Navbar() {
         {navbar.monogram}
       </a>
       <div className="navbar__right">
-        <a href={LINKS.hire} className="navbar__pill" tabIndex={showPill ? 0 : -1}>
+        {/* data-hire-target: the hero's Hire Me button flies to this pill while the hero scrolls away */}
+        <a href={LINKS.hire} className="navbar__pill" data-hire-target tabIndex={showPill ? 0 : -1}>
           {navbar.pill}
         </a>
         <button type="button" className="navbar__menu" aria-label={navbar.menuLabel}>
