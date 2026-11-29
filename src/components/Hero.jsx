@@ -6,19 +6,19 @@ import { SHARDS, heroUrl, useIsMobile } from '../lib/heroAssets'
 
 gsap.registerPlugin(useGSAP)
 
-// Intro, rebuilt from the target video (ezyZip.mp4): every tile was tracked frame by frame.
-//   Loader leaves fast, the page sits empty and dark for a beat, then:
-//   - the tiles fade in ONE BY ONE (tank-top man first, the right column last), dim, each
-//     already at the same big scale. All tiles share ONE zoom about the collage centre
-//     (about 1.7x -> 1.0x, ease-out, 0.75s) with no per-tile rotation or sliding;
-//   - the VI mark + its dark backing snap in right after the tiles settle (+0.67, 0.16s: the empty
-//     centre of the collage is filled almost at once, as in the target);
-//   - the wordmark follows straight away, one line at a time, each ~0.17s: grand +0.85, theft +1.03,
-//     developer +1.19 (measured from the white-pixel count per line in the target);
-//   - the page UI fades in last, +1.33.
-// Times below are seconds from the first tile (target 2.70s). Not yet diffed against the live site.
+// Intro order, as the user described the target: the full logo comes first, then everything flies in.
+//   Loader leaves fast, the page sits dark for a beat, then:
+//   1. the VI mark + its dark backing snap in at the centre, and the wordmark follows line by line
+//      (grand, theft, developer), so the whole logo stands alone on the dark page;
+//   2. the collage then flies in around it: the tiles fade in one by one (tank-top man first, right
+//      column last), dim, and zoom together about the centre (1.7x -> 1.0x, ease-out, 0.75s), with
+//      no per-tile rotation. The logo layers sit above the tiles, so tiles land behind it;
+//   3. the page UI fades in last.
+// Timings reuse what was measured from the target (line length ~0.17s, tile stagger, zoom curve);
+// the logo-first ORDER comes from the user (frame data of slow.mov shows tiles and logo within 0.05s).
 const TILE_START = [0.1, 0.07, 0.2, 0.3, 0.22, 0.15, 0.17, 0.03, 0.33, 0.2] // shard-01 .. shard-10
-const GAP = 0.4 // dark empty beat after the loader is gone (target: ~0.5s)
+const TILES_AT = 0.55 // when the collage starts to come in (the logo is complete at ~0.65)
+const GAP = 0.3 // dark empty beat after the loader is gone
 
 export default function Hero({ play }) {
   const root = useRef(null)
@@ -53,31 +53,35 @@ export default function Hero({ play }) {
       const shards = root.current.querySelectorAll('.hero__shard')
       const tl = gsap.timeline({ delay: GAP, onComplete: showFinal })
 
-      // 1. One zoom for the whole collage
+      // 1. Logo first: VI mark with its dark backing, then the wordmark line by line
+      //    (line breaks measured from the artwork: 51.4% / 60.6% / 72.3%)
+      tl.fromTo('.hero__vi', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, ease: 'power1.out' }, 0)
+      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.15)
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.18, ease: 'none' }, 0.15) // grand
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.16, ease: 'none' }, 0.33) // theft
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.18, ease: 'none' }, 0.49) // developer
+
+      // 2. Then everything flies in: one zoom for the whole collage...
       tl.fromTo(
         '.hero__tiles',
         { scale: 1.7 },
         { scale: 1, duration: 0.75, ease: 'power2.out', force3D: true },
-        0,
+        TILES_AT,
       )
-      // 2. Tiles fade in one by one, dim at first
+      // ...while the tiles fade in one by one, dim at first
       shards.forEach((el, i) =>
-        tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, ease: 'power1.out' }, TILE_START[i]),
+        tl.fromTo(
+          el,
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.5, ease: 'power1.out' },
+          TILES_AT + TILE_START[i],
+        ),
       )
 
-      // 3. VI mark with its dark backing. Before this the collage has an empty hole in the centre (the
-      //    black stair-step shape you see while the tiles come in); the VI fills it.
-      tl.fromTo('.hero__vi', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16, ease: 'power1.out' }, 0.67)
-
-      // 4. Wordmark, line by line. Line breaks measured from the artwork: 51.4% / 60.6% / 72.3%
-      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.85)
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.18, ease: 'none' }, 0.85) // grand
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.16, ease: 'none' }, 1.03) // theft
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.18, ease: 'none' }, 1.19) // developer
-
-      // 5. Navbar + bottom row fade up last
-      tl.call(() => html.classList.add('ui-in'), null, 1.33)
-      tl.fromTo('.hero__ui', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power1.out' }, 1.33)
+      // 3. Navbar + bottom row fade up last, as the collage lands
+      const UI_AT = TILES_AT + 0.75
+      tl.call(() => html.classList.add('ui-in'), null, UI_AT)
+      tl.fromTo('.hero__ui', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power1.out' }, UI_AT)
     },
     { scope: root, dependencies: [set, play] },
   )
