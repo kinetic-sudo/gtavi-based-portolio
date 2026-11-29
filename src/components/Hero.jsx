@@ -17,8 +17,8 @@ gsap.registerPlugin(useGSAP)
 // Timings reuse what was measured from the target (line length ~0.17s, tile stagger, zoom curve);
 // the logo-first ORDER comes from the user (frame data of slow.mov shows tiles and logo within 0.05s).
 const TILE_START = [0.1, 0.07, 0.2, 0.3, 0.22, 0.15, 0.17, 0.03, 0.33, 0.2] // shard-01 .. shard-10
-const TILES_AT = 0.55 // when the collage starts to come in (the logo is complete at ~0.65)
-const GAP = 0.3 // dark empty beat after the loader is gone
+const TILES_AT = 0.12 // when the collage starts to come in (the logo is complete at ~0.65)
+const GAP = 0.04 // dark empty beat after the loader is gone
 const EXPO = 'expo.out' // same curve family as cubic-bezier(.16,1,.3,1)
 
 export default function Hero({ play }) {
@@ -59,40 +59,46 @@ export default function Hero({ play }) {
       //    while it settles from a slight scale and blur.
       tl.fromTo(
         '.hero__vi',
-        { autoAlpha: 0, scale: 1.12, filter: 'blur(10px)' },
-        { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 0.45, ease: EXPO },
+        { autoAlpha: 0, scale: 1.06 },
+        { autoAlpha: 1, scale: 1, duration: 0.2, ease: 'power2.out' },
         0,
       )
-      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.15)
+      // The VI layer carries the dark backing for the wordmark; clip it with the same line wipes so the
+      // backing never shows before its text (only the VI mark above the wordmark is visible at first).
+      tl.set('.hero__vi', { clipPath: 'inset(0% 0% 61% 0%)' }, 0)
+      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.14, ease: 'none' }, 0.06)
+      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.13, ease: 'none' }, 0.18)
+      tl.to('.hero__vi', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, 0.29)
+      tl.set('.hero__gta', { autoAlpha: 1, clipPath: 'inset(0% 0% 100% 0%)' }, 0.06)
       tl.fromTo(
         '.hero__gta',
-        { scale: 1.05, filter: 'blur(6px)' },
-        { scale: 1, filter: 'blur(0px)', duration: 0.7, ease: EXPO },
-        0.15,
+        { scale: 1.04, filter: 'blur(4px)' },
+        { scale: 1, filter: 'blur(0px)', duration: 0.45, ease: EXPO },
+        0.06,
       )
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.18, ease: 'none' }, 0.15) // grand
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.16, ease: 'none' }, 0.33) // theft
-      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.18, ease: 'none' }, 0.49) // developer
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 48% 0%)', duration: 0.14, ease: 'none' }, 0.06) // grand
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 39% 0%)', duration: 0.13, ease: 'none' }, 0.18) // theft
+      tl.to('.hero__gta', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.14, ease: 'none' }, 0.29) // developer
 
       // 2. Then the collage flies in: one camera pull-back for every tile (fast start, long soft
       //    landing), while the tiles fade up one by one.
       tl.fromTo(
         '.hero__tiles',
         { scale: 1.7 },
-        { scale: 1, duration: 1.15, ease: EXPO, force3D: true },
+        { scale: 1, duration: 1.0, ease: EXPO, force3D: true },
         TILES_AT,
       )
       shards.forEach((el, i) =>
         tl.fromTo(
           el,
           { autoAlpha: 0 },
-          { autoAlpha: 1, duration: 0.55, ease: 'power1.out' },
-          TILES_AT + TILE_START[i],
+          { autoAlpha: 1, duration: 0.4, ease: 'power1.out' },
+          TILES_AT + TILE_START[i] * 0.6,
         ),
       )
 
       // 3. Page UI rises in last, piece by piece, as the collage settles
-      const UI_AT = TILES_AT + 0.75
+      const UI_AT = TILES_AT + 0.65
       tl.call(() => html.classList.add('ui-in'), null, UI_AT)
       tl.fromTo(
         '.hero__ui',
