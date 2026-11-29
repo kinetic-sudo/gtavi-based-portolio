@@ -47,6 +47,7 @@ export default function Hero({ play }) {
             start: 'top top',
             end: '+=90%',
             pin: true,
+            pinSpacing: false, // the next section scrolls up behind the pinned hero
             scrub: 0.6,
             invalidateOnRefresh: true,
             onUpdate: (self) => html.classList.toggle('hire-in', self.progress > 0.88),
@@ -55,6 +56,8 @@ export default function Hero({ play }) {
         // the collage shrinks and fades away
         tl.to('.hero__canvas', { scale: 0.8, autoAlpha: 0, transformOrigin: '50% 45%', duration: 1, ease: 'power1.in' }, 0)
         // the rest of the UI fades first
+        // the hero's own backdrop fades too, so the Meet the Developer scene behind it shows through
+        tl.to(root.current, { backgroundColor: 'rgba(10,12,26,0)', duration: 0.5 }, 0.45)
         tl.to('.hero__tagline, .hero__tags, .hero__disclaimer', { autoAlpha: 0, duration: 0.35 }, 0)
         if (hire && target) {
           const box = () => [hire.getBoundingClientRect(), target.getBoundingClientRect()]
